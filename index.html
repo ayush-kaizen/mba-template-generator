@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MBA Assignment Template Generator</title>
+  <script src="https://unpkg.com/docx@9.5.0/build/index.umd.js"></script>
+  <script src="https://unpkg.com/file-saver@2.0.5/dist/FileSaver.min.js"></script>
+  <style>
+    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+    :root{
+      --blue-50:#eff6ff;--blue-100:#dbeafe;--blue-500:#3b82f6;
+      --blue-600:#2563eb;--blue-700:#1d4ed8;--blue-800:#1e40af;
+      --gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;
+      --gray-300:#d1d5db;--gray-400:#9ca3af;--gray-500:#6b7280;
+      --gray-700:#374151;--gray-800:#1f2937;--gray-900:#111827;
+      --green-50:#f0fdf4;--green-500:#22c55e;--green-700:#15803d;
+      --red-500:#ef4444;--radius:10px;--shadow:0 4px 24px rgba(0,0,0,.08);
+    }
+    body{
+      font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+      background:var(--gray-50);color:var(--gray-800);
+      min-height:100vh;display:flex;flex-direction:column;align-items:center;
+      padding:2rem 1rem;
+    }
+    header{text-align:center;margin-bottom:2rem}
+    header h1{
+      font-size:1.85rem;font-weight:700;color:var(--gray-900);
+      letter-spacing:-.02em;
+    }
+    header p{color:var(--gray-500);margin-top:.4rem;font-size:.95rem}
+    .card{
+      background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);
+      width:100%;max-width:560px;padding:2rem;
+    }
+    .field{margin-bottom:1.25rem}
+    .field label{
+      display:block;font-size:.82rem;font-weight:600;
+      color:var(--gray-700);margin-bottom:.35rem;letter-spacing:.02em;
+      text-transform:uppercase;
+    }
+    .field input{
+      width:100%;padding:.65rem .85rem;border:1.5px solid var(--gray-200);
+      border-radius:8px;font-size:.95rem;color:var(--gray-800);
+      background:var(--gray-50);transition:border-color .2s,box-shadow .2s;
+    }
+    .field input:focus{
+      outline:none;border-color:var(--blue-500);
+      box-shadow:0 0 0 3px rgba(59,130,246,.15);background:#fff;
+    }
+    .field input.error{border-color:var(--red-500)}
+    .field .hint{font-size:.78rem;color:var(--gray-400);margin-top:.25rem}
+    .row{display:flex;gap:1rem}
+    .row .field{flex:1}
+    button.generate{
+      width:100%;padding:.8rem;border:none;border-radius:8px;
+      background:var(--blue-600);color:#fff;font-size:1rem;
+      font-weight:600;cursor:pointer;transition:background .2s,transform .1s;
+      margin-top:.5rem;display:flex;align-items:center;justify-content:center;gap:.5rem;
+    }
+    button.generate:hover{background:var(--blue-700)}
+    button.generate:active{transform:scale(.985)}
+    button.generate:disabled{background:var(--gray-300);cursor:not-allowed}
+    .spinner{
+      width:18px;height:18px;border:2.5px solid rgba(255,255,255,.3);
+      border-top-color:#fff;border-radius:50%;animation:spin .6s linear infinite;
+    }
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .toast{
+      margin-top:1rem;padding:.85rem 1rem;border-radius:8px;
+      font-size:.9rem;font-weight:500;text-align:center;display:none;
+    }
+    .toast.success{display:block;background:var(--green-50);color:var(--green-700);border:1px solid #bbf7d0}
+    .toast.fail{display:block;background:#fef2f2;color:#b91c1c;border:1px solid #fecaca}
+    .preview{
+      margin-top:1.5rem;padding:1.25rem;background:var(--blue-50);
+      border-radius:8px;border:1px solid var(--blue-100);
+    }
+    .preview h3{font-size:.85rem;font-weight:600;color:var(--blue-800);margin-bottom:.6rem;text-transform:uppercase;letter-spacing:.03em}
+    .preview ul{list-style:none;padding:0;font-size:.85rem;color:var(--gray-700);line-height:1.7}
+    .preview ul li::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--blue-500);margin-right:.5rem;vertical-align:middle}
+    footer{margin-top:2.5rem;font-size:.78rem;color:var(--gray-400);text-align:center}
+    @media(max-width:600px){
+      .row{flex-direction:column;gap:0}
+      .card{padding:1.4rem}
+      header h1{font-size:1.4rem}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>MBA Assignment Template Generator</h1>
+    <p>Create professional Word document templates in seconds</p>
+  </header>
+
+  <div class="card">
+    <form id="form" novalidate>
+      <div class="field">
+        <label for="course">Course Name</label>
+        <input id="course" placeholder='e.g. "Strategic Management"' required />
+      </div>
+
+      <div class="field">
+        <label for="title">Assignment Title</label>
+        <input id="title" placeholder='e.g. "Case Study Analysis: Tesla&#39;s Growth Strategy"' required />
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="professor">Professor Name</label>
+          <input id="professor" placeholder='e.g. "Dr. Sarah Johnson"' required />
+        </div>
+        <div class="field">
+          <label for="student">Student Name</label>
+          <input id="student" placeholder='e.g. "Ayush Kaizen"' required />
+        </div>
+      </div>
+
+      <div class="row">
+        <div class="field">
+          <label for="due">Due Date</label>
+          <input id="due" type="date" required />
+        </div>
+        <div class="field">
+          <label for="words">Word Count Target</label>
+          <input id="words" type="number" value="2500" min="500" max="20000" />
+          <div class="hint">Default: 2500</div>
+        </div>
+      </div>
+
+      <button class="generate" type="submit">
+        <span id="btnText">Generate Template</span>
+      </button>
+    </form>
+
+    <div id="toast" class="toast"></div>
+
+    <div class="preview">
+      <h3>Document Sections Included</h3>
+      <ul>
+        <li>Cover Page with course details</li>
+        <li>Table of Contents</li>
+        <li>Executive Summary</li>
+        <li>Introduction (Background, Problem Statement, Objectives)</li>
+        <li>Analysis with data table</li>
+        <li>Recommendations (numbered 1-5)</li>
+        <li>Conclusion</li>
+        <li>References (APA format examples)</li>
+      </ul>
+    </div>
+  </div>
+
+  <footer>MBA Assignment Template Generator &mdash; Built with docx.js</footer>
+
+  <script>
+    const {
+      Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell,
+      HeadingLevel, AlignmentType, PageBreak, WidthType, BorderStyle,
+      Header, Footer, PageNumber, NumberFormat, Tab, TabStopType,
+      ShadingType, convertInchesToTwip, LevelFormat, UnderlineType
+    } = docx;
+
+    /* ── Helpers ─────────────────────────────────────────── */
+    const pt = (v) => v * 2;           // half-points
+    const BLUE = "1e40af";
+    const DARK = "1f2937";
+    const GRAY = "6b7280";
+
+    function fmtDate(iso) {
+      const d = new Date(iso + "T00:00:00");
+      return d.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
+    }
+
+    function sanitize(s) {
+      return s.replace(/[<>:"/\\|?*]/g, "_").replace(/\s+/g, "_");
+    }
+
+    /* ── Paragraph builders ──────────────────────────────── */
+    function heading1(text) {
+      return new Paragraph({
+        heading: HeadingLevel.HEADING_1,
+        spacing: { before: 360, after: 200 },
+        children: [new TextRun({ text, bold: true, size: pt(16), font: "Calibri", color: BLUE })]
+      });
+    }
+
+    function heading2(text) {
+      return new Paragraph({
+        heading: HeadingLevel.HEADING_2,
+        spacing: { before: 280, after: 160 },
+        children: [new TextRun({ text, bold: true, size: pt(14), font: "Calibri", color: DARK })]
+      });
+    }
+
+    function body(text, opts = {}) {
+      return new Paragraph({
+        spacing: { after: 160, line: 360 },
+        ...opts,
+        children: [new TextRun({ text, size: pt(12), font: "Calibri", color: opts.color || DARK, italics: !!opts.italics })]
+      });
+    }
+
+    function placeholder(text) {
+      return body(text, { italics: true, color: GRAY });
+    }
+
+    function emptyLine() {
+      return new Paragraph({ spacing: { after: 200 }, children: [] });
+    }
+
+    function pageBreak() {
+      return new Paragraph({ children: [new PageBreak()] });
+    }
+
+    /* ── Cover page ──────────────────────────────────────── */
+    function coverPage(d) {
+      return [
+        emptyLine(), emptyLine(), emptyLine(),
+        new Paragraph({
+          alignment: AlignmentType.CENTER, spacing: { after: 120 },
+          children: [new TextRun({ text: "Business School", size: pt(20), font: "Calibri", color: GRAY })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER, spacing: { after: 40 },
+          children: [new TextRun({ text: "━━━━━━━━━━━━━━━━━━━━━━", size: pt(12), color: BLUE })]
+        }),
+        emptyLine(),
+        new Paragraph({
+          alignment: AlignmentType.CENTER, spacing: { after: 160 },
+          children: [new TextRun({ text: d.course, size: pt(28), bold: true, font: "Calibri", color: BLUE })]
+        }),
+        new Paragraph({
+          alignment: AlignmentType.CENTER, spacing: { after: 300 },
+          children: [new TextRun({ text: d.title, size: pt(22), bold: true, font: "Calibri", color: DARK })]
+        }),
+        emptyLine(), emptyLine(),
+        new Paragraph({
+          alignment: AlignmentType.CENTER, spacing: { after: 40 },
+          children: [new TextRun({ text: "━━━━━━━━━━━━━━━━━━━━━━", size: pt(12), color: BLUE })]
+        }),
+        ...[
+          `Submitted by: ${d.student}`,
+          `Professor: ${d.professor}`,
+          `Due Date: ${fmtDate(d.due)}`,
+          `Target Word Count: ${d.words.toLocaleString()}`
+        ].map(t => new Paragraph({
+          alignment: AlignmentType.CENTER, spacing: { after: 100 },
+          children: [new TextRun({ text: t, size: pt(13), font: "Calibri", color: DARK })]
+        })),
+        pageBreak()
+      ];
+    }
+
+    /* ── Table of Contents ───────────────────────────────── */
+    function tocPage() {
+      const sections = [
+        "Executive Summary", "Introduction", "Analysis",
+        "Recommendations", "Conclusion", "References"
+      ];
+      return [
+        heading1("Table of Contents"),
+        placeholder("[Update page numbers after completing the assignment]"),
+        emptyLine(),
+        ...sections.map((s, i) =>
+          new Paragraph({
+            spacing: { after: 200, line: 360 },
+            children: [
+              new TextRun({ text: `${i + 1}.  ${s}`, size: pt(12), font: "Calibri", color: DARK }),
+              new TextRun({ text: "  . . . . . . . . . . . . . . . . . . . . . .", size: pt(12), font: "Calibri", color: GRAY }),
+            ]
+          })
+        ),
+        pageBreak()
+      ];
+    }
+
+    /* ── Executive Summary ───────────────────────────────── */
+    function execSummary() {
+      return [
+        heading1("1. Executive Summary"),
+        placeholder("[Summarize key findings and recommendations in 200–250 words. This section should provide a concise overview of the entire assignment, including the problem, methodology, key findings, and primary recommendations.]"),
+        emptyLine(), emptyLine(), emptyLine(),
+        pageBreak()
+      ];
+    }
+
+    /* ── Introduction ────────────────────────────────────── */
+    function introduction() {
+      return [
+        heading1("2. Introduction"),
+        body("This section sets the context for the assignment and outlines the scope of the analysis.", { italics: true, color: GRAY }),
+        emptyLine(),
+        heading2("2.1 Background"),
+        placeholder("[Provide context and background information relevant to the topic. Discuss the industry, company, or situation being analyzed. Aim for 150–200 words.]"),
+        emptyLine(), emptyLine(),
+        heading2("2.2 Problem Statement"),
+        placeholder("[Clearly define the core problem or question this assignment addresses. What challenge or opportunity is being examined?]"),
+        emptyLine(), emptyLine(),
+        heading2("2.3 Objectives"),
+        placeholder("[List 3–5 specific objectives this assignment aims to achieve. Use bullet points or numbered format.]"),
+        emptyLine(), emptyLine(),
+        pageBreak()
+      ];
+    }
+
+    /* ── Analysis with table ─────────────────────────────── */
+    function analysis() {
+      const cellShading = { type: ShadingType.SOLID, color: "f0f4ff" };
+      const headerShading = { type: ShadingType.SOLID, color: BLUE };
+      const borders = {
+        top: { style: BorderStyle.SINGLE, size: 1, color: "d1d5db" },
+        bottom: { style: BorderStyle.SINGLE, size: 1, color: "d1d5db" },
+        left: { style: BorderStyle.SINGLE, size: 1, color: "d1d5db" },
+        right: { style: BorderStyle.SINGLE, size: 1, color: "d1d5db" },
+      };
+
+      function hCell(text) {
+        return new TableCell({
+          shading: headerShading, borders,
+          width: { size: 3000, type: WidthType.DXA },
+          children: [new Paragraph({
+            alignment: AlignmentType.CENTER,
+            children: [new TextRun({ text, bold: true, size: pt(11), font: "Calibri", color: "ffffff" })]
+          })]
+        });
+      }
+
+      function bCell(text) {
+        return new TableCell({
+          shading: cellShading, borders,
+          width: { size: 3000, type: WidthType.DXA },
+          children: [new Paragraph({
+            children: [new TextRun({ text, size: pt(11), font: "Calibri", color: DARK, italics: true })]
+          })]
+        });
+      }
+
+      const table = new Table({
+        width: { size: 100, type: WidthType.PERCENTAGE },
+        rows: [
+          new TableRow({ children: [hCell("Factor / Variable"), hCell("Finding"), hCell("Implication")] }),
+          new TableRow({ children: [bCell("[Factor 1]"), bCell("[Key finding]"), bCell("[Business impact]")] }),
+          new TableRow({ children: [bCell("[Factor 2]"), bCell("[Key finding]"), bCell("[Business impact]")] }),
+          new TableRow({ children: [bCell("[Factor 3]"), bCell("[Key finding]"), bCell("[Business impact]")] }),
+        ]
+      });
+
+      return [
+        heading1("3. Analysis"),
+        heading2("3.1 Framework / Methodology"),
+        placeholder("[Describe the analytical framework(s) or methodology used (e.g., SWOT, Porter's Five Forces, PESTEL, BCG Matrix). Justify your choice of framework.]"),
+        emptyLine(), emptyLine(),
+        heading2("3.2 Key Findings"),
+        placeholder("[Present main findings from your analysis. Use evidence and data to support each point. Organize findings logically.]"),
+        emptyLine(),
+        body("Table 1: Summary of Key Findings", { italics: true, color: GRAY }),
+        table,
+        emptyLine(),
+        heading2("3.3 Data Interpretation"),
+        placeholder("[Interpret the findings in the context of the problem statement. What patterns emerge? How do findings relate to existing theory or literature?]"),
+        emptyLine(), emptyLine(),
+        pageBreak()
+      ];
+    }
+
+    /* ── Recommendations ─────────────────────────────────── */
+    function recommendations() {
+      const items = [
+        "[Recommendation 1: State the recommendation clearly, followed by rationale and expected impact.]",
+        "[Recommendation 2: State the recommendation clearly, followed by rationale and expected impact.]",
+        "[Recommendation 3: State the recommendation clearly, followed by rationale and expected impact.]",
+        "[Recommendation 4: State the recommendation clearly, followed by rationale and expected impact.]",
+        "[Recommendation 5: State the recommendation clearly, followed by rationale and expected impact.]"
+      ];
+      return [
+        heading1("4. Recommendations"),
+        body("Based on the analysis above, the following recommendations are proposed:", { italics: true, color: GRAY }),
+        emptyLine(),
+        ...items.map((text, i) => new Paragraph({
+          spacing: { after: 240, line: 360 },
+          indent: { left: convertInchesToTwip(0.3) },
+          children: [
+            new TextRun({ text: `${i + 1}.  `, bold: true, size: pt(12), font: "Calibri", color: BLUE }),
+            new TextRun({ text, size: pt(12), font: "Calibri", color: GRAY, italics: true })
+          ]
+        })),
+        emptyLine(),
+        pageBreak()
+      ];
+    }
+
+    /* ── Conclusion ──────────────────────────────────────── */
+    function conclusion() {
+      return [
+        heading1("5. Conclusion"),
+        placeholder("[Synthesize the analysis and recommendations into a coherent closing statement. Restate the key problem, summarize main findings, and reinforce recommendations. Address broader implications and potential future considerations. Aim for 150–200 words.]"),
+        emptyLine(), emptyLine(), emptyLine(),
+        pageBreak()
+      ];
+    }
+
+    /* ── References ──────────────────────────────────────── */
+    function references() {
+      const examples = [
+        'Smith, J. (2024). Strategic Management: Theory and Practice (5th ed.). Academic Press.',
+        'Jones, A., & Williams, B. (2023). Competitive advantage in emerging markets. Journal of Business Strategy, 15(3), 45–67. https://doi.org/10.xxxx/xxxxx',
+        'Porter, M. E. (2008). The five competitive forces that shape strategy. Harvard Business Review, 86(1), 78–93.',
+        'World Economic Forum. (2024). Global Competitiveness Report 2024. Retrieved from https://www.weforum.org/'
+      ];
+      return [
+        heading1("6. References"),
+        body("Format: APA 7th Edition", { italics: true, color: GRAY }),
+        emptyLine(),
+        ...examples.map(ref => new Paragraph({
+          spacing: { after: 200, line: 360 },
+          indent: { left: convertInchesToTwip(0.5), hanging: convertInchesToTwip(0.5) },
+          children: [new TextRun({ text: ref, size: pt(12), font: "Calibri", color: DARK })]
+        })),
+        emptyLine(),
+        placeholder("[Add all sources cited in alphabetical order by the first author's last name. Use hanging indent formatting as shown above.]")
+      ];
+    }
+
+    /* ── Build full document ─────────────────────────────── */
+    function buildDoc(d) {
+      return new Document({
+        styles: {
+          default: {
+            document: {
+              run: { size: pt(12), font: "Calibri", color: DARK }
+            }
+          }
+        },
+        sections: [
+          {
+            properties: {
+              page: {
+                margin: {
+                  top: convertInchesToTwip(1), bottom: convertInchesToTwip(1),
+                  left: convertInchesToTwip(1), right: convertInchesToTwip(1)
+                }
+              }
+            },
+            children: coverPage(d)
+          },
+          {
+            properties: {
+              page: {
+                margin: {
+                  top: convertInchesToTwip(1), bottom: convertInchesToTwip(1),
+                  left: convertInchesToTwip(1), right: convertInchesToTwip(1)
+                },
+                pageNumbers: { start: 1 }
+              }
+            },
+            headers: {
+              default: new Header({
+                children: [new Paragraph({
+                  spacing: { after: 100 },
+                  children: [
+                    new TextRun({ text: d.course, size: pt(9), font: "Calibri", color: GRAY }),
+                    new TextRun({ text: `    |    ${d.student}`, size: pt(9), font: "Calibri", color: GRAY })
+                  ]
+                })]
+              })
+            },
+            footers: {
+              default: new Footer({
+                children: [new Paragraph({
+                  alignment: AlignmentType.CENTER,
+                  children: [
+                    new TextRun({ text: "Page ", size: pt(9), font: "Calibri", color: GRAY }),
+                    new TextRun({ children: [PageNumber.CURRENT], size: pt(9), font: "Calibri", color: GRAY })
+                  ]
+                })]
+              })
+            },
+            children: [
+              ...tocPage(),
+              ...execSummary(),
+              ...introduction(),
+              ...analysis(),
+              ...recommendations(),
+              ...conclusion(),
+              ...references()
+            ]
+          }
+        ]
+      });
+    }
+
+    /* ── Form logic ──────────────────────────────────────── */
+    const form = document.getElementById("form");
+    const toast = document.getElementById("toast");
+    const btnText = document.getElementById("btnText");
+    const btn = form.querySelector("button");
+
+    function showToast(msg, ok) {
+      toast.textContent = msg;
+      toast.className = "toast " + (ok ? "success" : "fail");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      toast.className = "toast";
+
+      const fields = ["course", "title", "professor", "student", "due"];
+      let valid = true;
+      fields.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el.value.trim()) { el.classList.add("error"); valid = false; }
+        else el.classList.remove("error");
+      });
+      if (!valid) { showToast("Please fill in all required fields.", false); return; }
+
+      const d = {
+        course: document.getElementById("course").value.trim(),
+        title: document.getElementById("title").value.trim(),
+        professor: document.getElementById("professor").value.trim(),
+        student: document.getElementById("student").value.trim(),
+        due: document.getElementById("due").value,
+        words: parseInt(document.getElementById("words").value) || 2500
+      };
+
+      btn.disabled = true;
+      btnText.innerHTML = '<span class="spinner"></span> Generating…';
+
+      try {
+        const doc = buildDoc(d);
+        const blob = await Packer.toBlob(doc);
+        const filename = `${sanitize(d.course)}_${sanitize(d.title)}_Template.docx`;
+        saveAs(blob, filename);
+        showToast("Template downloaded! Check your Downloads folder.", true);
+      } catch (err) {
+        console.error(err);
+        showToast("Something went wrong. Please try again.", false);
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = "Generate Template";
+      }
+    });
+
+    // Clear error styling on input
+    document.querySelectorAll(".field input").forEach(el =>
+      el.addEventListener("input", () => el.classList.remove("error"))
+    );
+  </script>
+</body>
+</html>
